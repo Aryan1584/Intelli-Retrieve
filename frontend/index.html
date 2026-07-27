@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VectorDB — HNSW + RAG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/frontend/styles.css?v=light-20260620">
+</head>
+<body>
+
+<header>
+  <h1>Welcome to Our LLM model</h1>
+  <span class="badge hl">HNSW</span>
+  <span class="badge">KD-TREE</span>
+  <span class="badge">BRUTE FORCE</span>
+  <span class="badge" id="ollamaBadge">OLLAMA…</span>
+  <span id="statsLabel">loading…</span>
+</header>
+
+<main class="layout">
+
+  <aside class="left-panel" aria-label="Search and controls">
+    <section>
+      <div class="sec">Query (Demo Vectors)</div>
+      <div class="control-block">
+        <input type="text" id="qInput" placeholder="binary tree, sushi, basketball…" />
+        <button type="button" class="btn-p" onclick="runSearch()">⚡ SEARCH</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec">Algorithm</div>
+      <div class="algo-row">
+        <button type="button" class="algo-btn on" data-algo="hnsw" onclick="setAlgo(this)">HNSW</button>
+        <button type="button" class="algo-btn" data-algo="kdtree" onclick="setAlgo(this)">KD-TREE</button>
+        <button type="button" class="algo-btn" data-algo="bruteforce" onclick="setAlgo(this)">BRUTE</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec">Distance Metric</div>
+      <select id="metric">
+        <option value="cosine">Cosine Similarity</option>
+        <option value="euclidean">Euclidean Distance</option>
+        <option value="manhattan">Manhattan Distance</option>
+      </select>
+    </section>
+
+    <section>
+      <div class="sec">Top-K: <span id="kLabel">5</span></div>
+      <input type="range" id="kSlider" min="1" max="10" value="5" oninput="document.getElementById('kLabel').textContent=this.value">
+    </section>
+
+    <section>
+      <div class="sec">Category Legend</div>
+      <div class="legend">
+        <div class="leg-row"><div class="dot legend-dot cs"></div>CS / Algorithms</div>
+        <div class="leg-row"><div class="dot legend-dot math"></div>Mathematics</div>
+        <div class="leg-row"><div class="dot legend-dot food"></div>Food &amp; Cooking</div>
+        <div class="leg-row"><div class="dot legend-dot sports"></div>Sports &amp; Games</div>
+        <div class="leg-row"><div class="dot legend-dot doc"></div>Documents (RAG)</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec">Insert Demo Vector</div>
+      <div class="control-block">
+        <input type="text" id="addMeta" placeholder="Description…" />
+        <select id="addCat">
+          <option value="cs">CS / Algorithms</option>
+          <option value="math">Mathematics</option>
+          <option value="food">Food &amp; Cooking</option>
+          <option value="sports">Sports &amp; Games</option>
+        </select>
+        <button type="button" class="btn-s" onclick="addVector()">+ INSERT</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec">Benchmark</div>
+      <button type="button" class="btn-s" onclick="runBenchmark()">▶ COMPARE ALL ALGOS</button>
+    </section>
+  </aside>
+
+  <section class="center-panel" aria-label="Scatter plot visualization">
+    <canvas id="scatter"></canvas>
+  </section>
+
+  <aside class="right-panel" aria-label="Tab panels">
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab on" role="tab" aria-controls="tab-search" onclick="switchTab('search')">SEARCH</button>
+      <button type="button" class="tab" role="tab" aria-controls="tab-docs" onclick="switchTab('docs')">DOCUMENTS</button>
+      <button type="button" class="tab" role="tab" aria-controls="tab-rag" onclick="switchTab('rag')">ASK AI</button>
+    </nav>
+
+    <section class="tab-content on" id="tab-search" role="tabpanel">
+      <article>
+        <div class="sec">Search Latency</div>
+        <div class="lat-big" id="latBig">—</div>
+        <div class="lat-sub" id="latSub">No query yet</div>
+      </article>
+      <article>
+        <div class="sec">Top Matches</div>
+        <div class="results" id="results">
+          <div class="empty-state">Run a search to see results…</div>
+        </div>
+      </article>
+      <article>
+        <div class="sec">Query Embedding (16D)</div>
+        <canvas id="vecCvs" height="76"></canvas>
+      </article>
+      <article id="benchSec" style="display:none">
+        <div class="sec">Algorithm Comparison</div>
+        <div class="bench" id="benchBars"></div>
+      </article>
+      <article>
+        <div class="sec">HNSW Graph Layers</div>
+        <div class="layers" id="layers">
+          <div class="empty-state">Loading…</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="tab-content" id="tab-docs" role="tabpanel">
+      <article>
+        <div class="sec">Ollama Status</div>
+        <div class="ollama-status" id="ollamaStatus">Checking…</div>
+      </article>
+      <article>
+        <div class="sec">Insert Document</div>
+        <div class="control-block">
+          <input type="text" id="docTitle" placeholder="Document title / topic…" />
+          <textarea id="docText" placeholder="Paste your notes, textbook excerpt, lecture content…\n\nLong text is automatically split into overlapping chunks and each chunk gets its own real embedding via Ollama's nomic-embed-text model."></textarea>
+          <button type="button" class="btn-g" id="insertDocBtn" onclick="insertDocument()">⚡ EMBED &amp; INSERT</button>
+          <div id="insertStatus" class="status-text"></div>
+        </div>
+      </article>
+      <article>
+        <div class="sec">Stored Documents (<span id="docCountLabel">0</span>)</div>
+        <div class="doc-list" id="docList">
+          <div class="empty-state">No documents yet. Insert some above.</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="tab-content" id="tab-rag" role="tabpanel">
+      <article>
+        <div class="sec">Ask a Question</div>
+        <div class="control-block">
+          <textarea id="ragQuestion" rows="3" placeholder="What is dynamic programming?\nExplain the main idea of HNSW.\nHow does the recipe differ from…"></textarea>
+          <div class="rag-controls">
+            <select id="ragK">
+              <option value="2">Top 2</option>
+              <option value="3" selected>Top 3</option>
+              <option value="5">Top 5</option>
+            </select>
+            <button type="button" class="btn-g" id="askBtn" onclick="askAI()">🤖 ASK AI</button>
+          </div>
+          <div class="hint-text">Uses your inserted documents as context. Answers come from the local LLM.</div>
+        </div>
+      </article>
+      <article>
+        <div class="sec">Conversation</div>
+        <div class="chat-history" id="chatHistory">
+          <div class="empty-state">Ask a question about your inserted documents…</div>
+        </div>
+      </article>
+    </section>
+  </aside>
+</main>
+
+<div id="tip"></div>
+
+<script src="/frontend/app.js?v=light-20260620" defer></script>
+</body>
+</html>
