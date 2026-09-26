@@ -141,7 +141,7 @@ cd Intelli-Retrieve
 
 Inside the `VectorDB` folder, run:
 
-```powershell
+```cmd
 g++ -std=c++17 -O2 src/*.cpp -Iinclude -o db -lws2_32
 ```
 

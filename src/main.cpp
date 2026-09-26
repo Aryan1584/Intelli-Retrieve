@@ -166,6 +166,10 @@ int main() {
 
         for (int i = 0; i < (int)chunks.size(); i++) {
             auto emb = ollama.embed(chunks[i]);
+
+             std::cout << "Embedding dimensions: "
+              << emb.size() << std::endl;
+
             if (emb.empty()) {
                 res.set_content(
                     "{\"error\":\"Ollama unavailable. Install from https://ollama.com then run: ollama pull nomic-embed-text && ollama pull llama3.2\"}",

@@ -133,7 +133,6 @@ function drawFrame() {
   const W = sc.width;
   const H = sc.height;
   
-  // FIX: Canvas ko transparent clear kiya taaki CSS wali background image piche saaf dikhe
   ctx.clearRect(0, 0, W, H);
   
   // Minimal axis labels
